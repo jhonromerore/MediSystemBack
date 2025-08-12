@@ -1,0 +1,220 @@
+// Archivo: prisma/schema.prisma
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+/* =========================
+   Paciente (Datos Paciente)
+   ========================= */
+model Patient {
+  id                    Int       @id @default(autoincrement())
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  nombres               String
+  apellidos             String
+  fechaNacimiento       String?
+  sexo                  String?
+  email                 String?   @unique
+  celular               String?
+  sinCelular            Boolean   @default(false)
+  tipoIdentificacion    String?
+  numeroIdentificacion  String    @unique
+  telefono              String?
+  aceptaWhatsapp        Boolean   @default(true)
+  enviarCorreo          Boolean   @default(true)
+  direccion             String?
+  pais                  String?
+  estado                String?
+  ciudad                String?
+  codigoPostal          String?
+  numeroExterior        String?
+  numeroInterior        String?
+  notas                 String?
+  foto                  String?
+  edad                  String?
+  ocupacion             String?
+  estadoCivil           String?
+  contactoEmergencia    String?
+
+  // Relaciones con los demás formularios
+  padecimientosActuales  PadecimientoActual[]
+  signosVitales          SignosVitales[]
+  antecedentes           AntecedenteMedico[]
+  exploraciones          ExploracionFisica[]
+  diagnosticos           Diagnostico[]
+  tratamientos           PlanTratamiento[]
+  estudios               LaboratorioEstudio[]
+}
+
+/* =========================
+   Padecimiento Actual
+   ========================= */
+model PadecimientoActual {
+  id                 Int      @id @default(autoincrement())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  motivoConsulta     String?
+  inicioEvolucion    String?
+  sintomasAsociados  String?
+  tratamientoPrevio  String?
+
+  // Relación
+  patientId          Int
+  patient            Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Signos Vitales y Antropometría
+   ========================= */
+model SignosVitales {
+  id                   Int      @id @default(autoincrement())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  temperaturaC         Float?
+  frecuenciaCardiaca   Int?
+  frecuenciaRespiratoria Int?
+  presionSistolica     Int?
+  presionDiastolica    Int?
+  saturacionOxigeno    Int?
+  pesoKg               Float?
+  tallaCm              Float?
+  imc                  Float?   // puedes calcularlo en app y guardar aquí
+
+  // Relación
+  patientId            Int
+  patient              Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Antecedentes Médicos
+   ========================= */
+model AntecedenteMedico {
+  id                              Int      @id @default(autoincrement())
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+
+  personalesPatologicos           String?
+  personalesNoPatologicos         String?
+  familiares                      String?
+  ginecoObstetricos               String?
+  quirurgicos                     String?
+  alergiasReacciones              String?
+  medicamentosActuales            String?
+
+  // Relación
+  patientId                       Int
+  patient                         Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Exploración Física
+   ========================= */
+model ExploracionFisica {
+  id                         Int      @id @default(autoincrement())
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  // Exploración general
+  aspectoGeneral             String?
+  estadoConciencia           String?
+  orientacion                String?
+  hidratacionColoracion      String?
+  constitucionActitud        String?
+  faciesMarcha               String?
+
+  // Por aparatos y sistemas
+  cabezaCuello               String?
+  cardiopulmonar             String?
+  abdomen                    String?
+  extremidades               String?
+  neurologico                String?
+  pielGanglios               String?
+
+  // Hallazgos/observaciones
+  impresionClinica           String?
+  observacionesAdicionales   String?
+
+  // Relación
+  patientId                  Int
+  patient                    Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Diagnóstico
+   ========================= */
+model Diagnostico {
+  id                      Int      @id @default(autoincrement())
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  diagnosticoPrincipal    String?
+  diagnosticosSecundarios String?   // si luego necesitas varios CIE-10, crea tabla hija
+  diagnosticoDiferencial  String?
+
+  // CIE-10
+  cie10Principal          String?  // ej: "I10"
+  cie10Descripcion        String?  // opcional: "Hipertensión esencial (primaria)"
+
+  // Relación
+  patientId               Int
+  patient                 Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Plan de Tratamiento
+   ========================= */
+model PlanTratamiento {
+  id                         Int      @id @default(autoincrement())
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  tratamientoFarmacologico   String?   // prescripción
+  indicacionesMedicas        String?
+  recomendacionesEducacion   String?
+  planSeguimientoProximaCita String?
+
+  // Relación
+  patientId                  Int
+  patient                    Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+/* =========================
+   Laboratorio y Estudios (archivos)
+   ========================= */
+model LaboratorioEstudio {
+  id           Int      @id @default(autoincrement())
+  uploadedAt   DateTime @default(now())
+
+  filename     String
+  url          String   // ruta/URL donde guardes el archivo
+  contentType  String?  // image/png, application/pdf, etc.
+  notas        String?
+
+  // Relación
+  patientId    Int
+  patient      Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
